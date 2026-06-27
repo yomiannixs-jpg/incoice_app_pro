@@ -1,0 +1,25 @@
+{
+  "short_name": "InvoicePro",
+  "name": "InvoicePro - Smart Invoicing",
+  "description": "Professional invoice and receipt generator for any organisation",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef2f7",
+  "theme_color": "#1e2f4e",
+  "categories": ["business", "productivity", "finance"]
+}

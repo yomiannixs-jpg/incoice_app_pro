@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>InvoicePro · Smart Invoicing</title>
+    <link rel="manifest" href="data:application/json;base64,eyJzaG9ydF9uYW1lIjoiSW52b2ljZVBybyIsIm5hbWUiOiJJbnZvaWNlIFBybyIsImljb25zIjpbeyJzcmMiOiJkYXRhOmltYWdlL3N2Zyt4bWwsPHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA1MTIgNTEyJz48cmVjdCB3aWR0aD0nNTEyJyBoZWlnaHQ9JzUxMicgcng9JzYwJyBmaWxsPScjMmE0YjdjJy8+PHRleHQgeD0nNTAlJyB5PSc1MCUnIGRvbWluYW50LWJhc2VsaW5lPSJjZW50cmFsIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIiBmb250LXNpemU9JzIwMCcgZm9udC13ZWlnaHQ9JzgwMCcgZm9udC1mYW1pbHk9J1NlZ29lIFVJJyBmaWxsPScjZjVjODQyJz4kPC90ZXh0Pjwvc3ZnPiIsInNpemVzIjoiNTEyeDUxMiIsInR5cGUiOiJpbWFnZS9zdmcreG1sIn1dLCJzdGFydF91cmwiOiIuIiwiZGlzcGxheSI6InN0YW5kYWxvbmUiLCJvcmllbnRhdGlvbiI6ImFueUluIiwiYmFja2dyb3VuZF9jb2xvciI6IiNlZWYyZjciLCJ0aGVtZV9jb2xvciI6IiMyYTRiN2MifQ==">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+        body { background: #eef2f7; display: flex; justify-content: center; padding: 16px; min-height: 100vh; }
+        .app-container { max-width: 1400px; width: 100%; }
+        
+        /* Install Banner */
+        .install-banner {
+            background: linear-gradient(135deg, #1e2f4e, #2a4b7c);
+            border-radius: 16px; padding: 14px 24px;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 12px; margin-bottom: 16px;
+            color: white; box-shadow: 0 4px 20px rgba(42,75,124,0.3);
+        }
+        .install-banner .install-text { display: flex; align-items: center; gap: 12px; font-size: 15px; font-weight: 500; }
+        .install-banner .install-text i { font-size: 24px; color: #f5c842; }
+        .install-banner .btn-install-sm {
+            background: #f5c842; color: #1e2f4e; border: none;
+            padding: 10px 28px; border-radius: 40px; font-weight: 700;
+            font-size: 14px; cursor: pointer; transition: 0.2s;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .install-banner .btn-install-sm:hover { transform: scale(1.05); background: #ffd866; }
+        .install-banner .btn-dismiss {
+            background: rgba(255,255,255,0.15); border: none; color: white;
+            font-size: 18px; cursor: pointer; padding: 4px 12px; border-radius: 30px;
+        }
+        .install-banner .btn-dismiss:hover { background: rgba(255,255,255,0.25); }
+        .install-banner.hidden { display: none; }
+
+        /* Header */
+        .app-header {
+            display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+            background: white; padding: 14px 24px; border-radius: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); margin-bottom: 20px; gap: 12px;
+        }
+        .app-header h1 { font-size: 22px; font-weight: 800; color: #1e2f4e; }
+        .app-header h1 i { color: #f5c842; margin-right: 8px; }
+        .header-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .header-controls select {
+            padding: 8px 16px; border-radius: 40px; border: 2px solid #dce2ed;
+            background: white; font-weight: 600; font-size: 14px; cursor: pointer;
+            min-width: 160px; outline: none;
+        }
+        .header-controls select:focus { border-color: #2a4b7c; }
+        .btn-add-org {
+            background: #2a4b7c; color: white; border: none; padding: 8px 18px;
+            border-radius: 40px; font-weight: 600; font-size: 13px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;
+        }
+        .btn-add-org:hover { background: #1d3a5f; transform: scale(1.02); }
+
+        /* Main Grid */
+        .editor-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; }
+        @media (max-width: 860px) { .editor-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 480px) { body { padding: 8px; } .app-header { flex-direction: column; align-items: stretch; } }
+
+        /* Form Panel */
+        .form-panel {
+            background: white; border-radius: 20px; padding: 24px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        .form-panel h2 { font-size: 18px; margin-bottom: 16px; color: #1e2f4e; border-bottom: 2px solid #eef2f7; padding-bottom: 10px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 13px; font-weight: 600; color: #2c3d5a; margin-bottom: 4px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 10px 14px; border: 2px solid #e2e8f0; border-radius: 12px;
+            font-size: 14px; background: #fafcff; transition: 0.15s;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: #2a4b7c; background: white; outline: none; }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+        .btn-primary {
+            background: #2a4b7c; color: white; border: none; padding: 10px 24px;
+            border-radius: 40px; font-weight: 600; font-size: 14px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;
+        }
+        .btn-primary:hover { background: #1d3a5f; transform: scale(1.02); }
+        .btn-secondary {
+            background: #eef2f7; color: #1e2f4e; border: none; padding: 10px 24px;
+            border-radius: 40px; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s;
+        }
+        .btn-secondary:hover { background: #dce2ed; }
+
+        /* Preview Panel */
+        .preview-panel {
+            background: white; border-radius: 20px; padding: 20px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06); display: flex; flex-direction: column;
+        }
+        .preview-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 14px; flex-wrap: wrap; gap: 8px;
+        }
+        .preview-header h2 { font-size: 18px; color: #1e2f4e; }
+        .preview-header .badge {
+            background: #eef2f7; padding: 4px 16px; border-radius: 40px;
+            font-size: 12px; font-weight: 600; color: #1e2f4e;
+        }
+        .receipt-preview {
+            background: #f8fafe; border-radius: 16px; padding: 16px;
+            border: 1px solid #e2e8f0; min-height: 450px; flex: 1;
+            overflow-x: auto; transition: 0.2s;
+        }
+        .preview-actions { display: flex; gap: 10px; margin-top: 16px; justify-content: flex-end; }
+        .btn-print {
+            background: #1e2f4e; color: white; border: none; padding: 10px 24px;
+            border-radius: 40px; font-weight: 600; font-size: 14px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 8px; transition: 0.2s;
+        }
+        .btn-print:hover { background: #f5c842; color: #1e2f4e; }
+
+        /* Receipt Card Styles */
+        .receipt-card {
+            background: white; padding: 20px; border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04); font-size: 14px;
+        }
+        .receipt-card .logo-badge {
+            width: 52px; height: 52px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 800; font-size: 18px; flex-shrink: 0;
+        }
+        .receipt-card .org-name { font-size: 20px; font-weight: 700; }
+        .receipt-card .receipt-meta {
+            display: flex; justify-content: space-between; flex-wrap: wrap;
+            font-size: 13px; margin: 10px 0; background: #f5f8fe;
+            padding: 8px 16px; border-radius: 30px;
+        }
+        .receipt-card table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 12px 0; }
+        .receipt-card table th { text-align: left; border-bottom: 2px solid #1e2f4e; padding: 8px 4px; }
+        .receipt-card table td { padding: 8px 4px; border-bottom: 1px dotted #dce2ed; }
+        .receipt-card .total-row { border-top: 3px double #1e2f4e; font-weight: 700; font-size: 15px; }
+        .receipt-card .amount-words {
+            background: #f5f8fe; padding: 8px 16px; border-radius: 30px;
+            font-weight: 500; font-size: 14px; border-left: 5px solid #f5c842; margin: 12px 0;
+        }
+        .receipt-card .signature-area { display: flex; justify-content: space-between; margin: 20px 0 12px; flex-wrap: wrap; gap: 16px; }
+        .receipt-card .sig-box { flex: 1; min-width: 140px; }
+        .receipt-card .sig-line { border-bottom: 2px solid #1e2f4e; margin-top: 28px; margin-bottom: 4px; }
+        .receipt-card .carbon-copy {
+            display: flex; justify-content: space-between; margin-top: 14px;
+            padding-top: 12px; border-top: 3px double #1e2f4e;
+            font-weight: 700; font-size: 13px; flex-wrap: wrap; gap: 8px;
+        }
+        .receipt-card .carbon-copy div {
+            background: #eef2f7; padding: 6px 18px; border-radius: 30px;
+            border: 2px solid #1e2f4e; font-size: 12px;
+        }
+        .receipt-card .footer-note { text-align: center; font-size: 11px; color: #6b7d98; margin-top: 10px; }
+
+        /* Org List */
+        .org-list { margin-top: 16px; }
+        .org-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #f5f8fe; padding: 8px 16px; border-radius: 30px;
+            margin-bottom: 6px; font-size: 14px;
+        }
+        .org-item .org-actions { display: flex; gap: 10px; }
+        .org-item .org-actions span { cursor: pointer; }
+        .org-item .org-actions .select-org { color: #2a4b7c; }
+        .org-item .org-actions .delete-org { color: #b22234; }
+        .empty-org { color: #6b7d98; font-style: italic; font-size: 14px; text-align: center; padding: 12px; }
+
+        /* Theme variants */
+        .theme-pj .org-name { color: #1e2f4e; }
+        .theme-pj .receipt-meta { background: #e3eaf5; }
+        .theme-pj .amount-words { border-left-color: #f5c842; }
+        .theme-ab .org-name { color: #0f3b3a; }
+        .theme-ab .receipt-meta { background: #dff0ef; }
+        .theme-ab .amount-words { border-left-color: #2d8f86; }
+        .theme-grace .org-name { color: #6a1b4d; }
+        .theme-grace .receipt-meta { background: #f5eaf0; }
+        .theme-grace .amount-words { border-left-color: #b84a7a; }
+        .theme-default .org-name { color: #2a4b7c; }
+        .theme-default .receipt-meta { background: #eef2f7; }
+        .theme-default .amount-words { border-left-color: #2a4b7c; }
+
+        @media print {
+            body { background: white; padding: 0.1in; }
+            .app-header, .form-panel, .preview-header, .preview-actions,
+            .header-controls, .btn-add-org, .form-actions, .install-banner,
+            .org-list, .form-panel h2, .form-panel .form-group { display: none !important; }
+            .editor-grid { display: block; }
+            .preview-panel { box-shadow: none; border: none; padding: 0; }
+            .receipt-preview { background: white; border: none; padding: 0; }
+            .receipt-card { box-shadow: none; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+
+    <!-- Install Banner -->
+    <div class="install-banner hidden" id="installBanner">
+        <div class="install-text">
+            <i class="fas fa-mobile-alt"></i>
+            <span>Install <strong>InvoicePro</strong> on your device for offline access</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <button class="btn-install-sm" id="installBtn"><i class="fas fa-download"></i> Install</button>
+            <button class="btn-dismiss" id="dismissBanner"><i class="fas fa-times"></i></button>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <div class="app-header">
+        <h1><i class="fas fa-file-invoice"></i> InvoicePro</h1>
+        <div class="header-controls">
+            <select id="orgSelect"></select>
+            <button class="btn-add-org" id="addOrgBtn"><i class="fas fa-plus"></i> New Org</button>
+        </div>
+    </div>
+
+    <!-- Main -->
+    <div class="editor-grid">
+        <!-- Form -->
+        <div class="form-panel">
+            <h2><i class="fas fa-edit"></i> Invoice Details</h2>
+            <div class="form-group">
+                <label>Service Description</label>
+                <input type="text" id="serviceDesc" value="A Day Camp – Sports">
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Receipt / Invoice No.</label>
+                    <input type="text" id="receiptNo" value="INV-2026-027">
+                </div>
+                <div class="form-group">
+                    <label>Date</label>
+                    <input type="text" id="receiptDate" value="27th June, 2026">
+                </div>
+            </div>
+            <div class="form-group">
+                <label>Line Items (Description, Amount each line)</label>
+                <textarea id="itemsInput" rows="5">Facility, 35000
+Logistics, 85000
+Feeding, 150000
+Printing Works, 30000</textarea>
+            </div>
+            <div class="form-group">
+                <label>Extra Notes / Breakdown</label>
+                <input type="text" id="extraNotes" value="Students: 22 | Leaders: 8 | Work Crew: 2 | Total: 30">
+            </div>
+            <div class="form-actions">
+                <button class="btn-primary" id="updateBtn"><i class="fas fa-sync-alt"></i> Update Preview</button>
+                <button class="btn-secondary" id="resetBtn"><i class="fas fa-undo"></i> Reset</button>
+            </div>
+            <div style="margin-top:18px; border-top:2px solid #eef2f7; padding-top:14px;">
+                <h2 style="font-size:15px; margin-bottom:10px; color:#1e2f4e;"><i class="fas fa-building"></i> Your Organisations</h2>
+                <div id="orgListContainer" class="org-list"></div>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="preview-panel">
+            <div class="preview-header">
+                <h2><i class="fas fa-eye"></i> Live Preview</h2>
+                <span class="badge" id="orgBadge">Loading...</span>
+            </div>
+            <div class="receipt-preview" id="receiptPreview">
+                <div style="text-align:center; padding:40px 0; color:#6b7d98;">
+                    <i class="fas fa-spinner fa-spin" style="font-size:30px;"></i>
+                    <p style="margin-top:12px;">Loading preview...</p>
+                </div>
+            </div>
+            <div class="preview-actions">
+                <button class="btn-print" id="printBtn"><i class="fas fa-print"></i> Print / PDF</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ============ PWA INSTALL ============
+    let deferredPrompt = null;
+    const installBanner = document.getElementById('installBanner');
+    const installBtn = document.getElementById('installBtn');
+    const dismissBtn = document.getElementById('dismissBanner');
+
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        installBanner.classList.add('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBanner.classList.remove('hidden');
+        console.log('Install prompt ready');
+    });
+
+    installBtn.addEventListener('click', async () => {
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const result = await deferredPrompt.userChoice;
+            if (result.outcome === 'accepted') {
+                installBanner.classList.add('hidden');
+                deferredPrompt = null;
+            }
+        } else {
+            alert('To install, open this page in Chrome and use "Add to Home Screen" from the browser menu.');
+        }
+    });
+
+    dismissBtn.addEventListener('click', () => {
+        installBanner.classList.add('hidden');
+        localStorage.setItem('pwaBannerDismissed', 'true');
+    });
+
+    if (localStorage.getItem('pwaBannerDismissed') === 'true') {
+        installBanner.classList.add('hidden');
+    }
+
+    window.addEventListener('appinstalled', () => {
+        installBanner.classList.add('hidden');
+        deferredPrompt = null;
+        localStorage.removeItem('pwaBannerDismissed');
+    });
+
+    // ============ SERVICE WORKER ============
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    // ============ APP DATA ============
+    const DEFAULT_ORGS = [
+        {
+            id: 'org_pj',
+            name: 'PJ Planning & Logistic Services',
+            logo: 'PJ✚',
+            tagline: 'event logistics · planning',
+            address: 'LASU Campus Office · Ojo, Lagos',
+            contact: '📞 08081122337 | 08087156505',
+            theme: 'theme-pj',
+            receiptTitle: 'SERVICE RENDERING RECEIPT',
+            footer: 'PJ Planning & Logistic Services',
+            primary: '#1e2f4e',
+            accent: '#f5c842',
+            bgLight: '#e3eaf5'
+        },
+        {
+            id: 'org_ab',
+            name: 'AB Planning & Logistic Services',
+            logo: 'AB✚',
+            tagline: 'logistics · coordination',
+            address: 'LASU Campus Office · Ojo, Lagos',
+            contact: '📞 080-123-4567',
+            theme: 'theme-ab',
+            receiptTitle: 'OFFICIAL SERVICE RECEIPT',
+            footer: 'AB Planning & Logistic Services',
+            primary: '#0f3b3a',
+            accent: '#2d8f86',
+            bgLight: '#dff0ef'
+        },
+        {
+            id: 'org_grace',
+            name: 'Grace Global Services',
+            logo: 'GGS',
+            tagline: 'consulting · procurement',
+            address: '42, Grace Avenue, Ikeja, Lagos',
+            contact: '📞 070-987-6543',
+            theme: 'theme-grace',
+            receiptTitle: 'INVOICE / RECEIPT',
+            footer: 'Grace Global Services',
+            primary: '#6a1b4d',
+            accent: '#b84a7a',
+            bgLight: '#f5eaf0'
+        }
+    ];
+
+    let orgs = [];
+    let currentOrgId = 'org_pj';
+
+    // DOM refs
+    const orgSelect = document.getElementById('orgSelect');
+    const orgListContainer = document.getElementById('orgListContainer');
+    const previewEl = document.getElementById('receiptPreview');
+    const orgBadge = document.getElementById('orgBadge');
+    const serviceDesc = document.getElementById('serviceDesc');
+    const receiptNo = document.getElementById('receiptNo');
+    const receiptDate = document.getElementById('receiptDate');
+    const itemsInput = document.getElementById('itemsInput');
+    const extraNotes = document.getElementById('extraNotes');
+    const updateBtn = document.getElementById('updateBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const addOrgBtn = document.getElementById('addOrgBtn');
+    const printBtn = document.getElementById('printBtn');
+
+    // ============ HELPERS ============
+    function generateTheme(name) {
+        let hash = 0;
+        for (let i = 0; i < name.length; i++) {
+            hash = name.charCodeAt(i) + ((hash << 5) - hash);
+        }
+        const hue = Math.abs(hash) % 360;
+        return {
+            primary: `hsl(${hue}, 65%, 30%)`,
+            accent: `hsl(${(hue + 40) % 360}, 80%, 55%)`,
+            bgLight: `hsl(${hue}, 30%, 93%)`,
+            theme: `theme-${name.replace(/\s/g,'').substring(0,8).toLowerCase()}`
+        };
+    }
+
+    function injectThemeStyles(org) {
+        const p = org.primary || '#2a4b7c';
+        const a = org.accent || '#f5c842';
+        const bg = org.bgLight || '#eef2f7';
+        const cls = org.theme || 'theme-default';
+        const existing = document.querySelector(`style[data-org="${org.id}"]`);
+        if (existing) existing.remove();
+        const style = document.createElement('style');
+        style.setAttribute('data-org', org.id);
+        style.textContent = `
+            .${cls} .org-name { color: ${p} !important; }
+            .${cls} .receipt-meta { background: ${bg} !important; }
+            .${cls} .amount-words { border-left-color: ${a} !important; }
+            .${cls} .carbon-copy div { border-color: ${p} !important; }
+            .${cls} table th { border-bottom-color: ${p} !important; }
+            .${cls} .total-row { border-top-color: ${p} !important; }
+            .${cls} .sig-line { border-bottom-color: ${p} !important; }
+            .${cls} .carbon-copy { border-top-color: ${p} !important; }
+            .${cls} .logo-badge { background: ${p} !important; color: ${a} !important; }
+            .${cls} .receipt-title { background: ${bg} !important; color: ${p} !important; }
+        `;
+        document.head.appendChild(style);
+    }
+
+    // ============ DATA MANAGEMENT ============
+    function loadOrgs() {
+        try {
+            const stored = localStorage.getItem('invoiceAppOrgs');
+            if (stored) {
+                orgs = JSON.parse(stored);
+                if (!Array.isArray(orgs) || orgs.length === 0) {
+                    orgs = JSON.parse(JSON.stringify(DEFAULT_ORGS));
+                }
+            } else {
+                orgs = JSON.parse(JSON.stringify(DEFAULT_ORGS));
+            }
+            // Ensure all orgs have theme data
+            orgs.forEach(org => {
+                if (!org.primary || !org.accent || !org.bgLight) {
+                    const gen = generateTheme(org.name);
+                    org.primary = gen.primary;
+                    org.accent = gen.accent;
+                    org.bgLight = gen.bgLight;
+                    org.theme = gen.theme;
+                }
+                injectThemeStyles(org);
+            });
+            if (!orgs.find(o => o.id === currentOrgId)) {
+                currentOrgId = orgs[0]?.id || 'org_pj';
+            }
+        } catch(e) {
+            orgs = JSON.parse(JSON.stringify(DEFAULT_ORGS));
+            currentOrgId = orgs[0].id;
+        }
+        saveOrgs();
+    }
+
+    function saveOrgs() {
+        localStorage.setItem('invoiceAppOrgs', JSON.stringify(orgs));
+        renderOrgSelect();
+        renderOrgList();
+        renderPreview();
+    }
+
+    function getCurrentOrg() {
+        return orgs.find(o => o.id === currentOrgId) || orgs[0];
+    }
+
+    // ============ RENDER ============
+    function renderOrgSelect() {
+        orgSelect.innerHTML = '';
+        orgs.forEach(org => {
+            const opt = document.createElement('option');
+            opt.value = org.id;
+            opt.textContent = org.name;
+            if (org.id === currentOrgId) opt.selected = true;
+            orgSelect.appendChild(opt);
+        });
+        const cur = getCurrentOrg();
+        orgBadge.textContent = cur ? cur.name.substring(0, 16) + (cur.name.length > 16 ? '…' : '') : 'None';
+    }
+
+    function renderOrgList() {
+        if (!orgs.length) {
+            orgListContainer.innerHTML = '<div class="empty-org">No organisations. Create one above.</div>';
+            return;
+        }
+        let html = '';
+        orgs.forEach(org => {
+            const isActive = org.id === currentOrgId;
+            html += `
+                <div class="org-item" style="${isActive ? 'border-left: 4px solid #f5c842;' : ''}">
+                    <span><strong>${org.name}</strong> ${isActive ? '⭐' : ''}</span>
+                    <div class="org-actions">
+                        <span class="select-org" onclick="window.selectOrg('${org.id}')" title="Select"><i class="fas fa-check-circle"></i></span>
+                        <span class="delete-org" onclick="window.deleteOrg('${org.id}')" title="Delete"><i class="fas fa-trash-alt"></i></span>
+                    </div>
+                </div>
+            `;
+        });
+        orgListContainer.innerHTML = html;
+    }
+
+    window.selectOrg = function(id) {
+        if (orgs.find(o => o.id === id)) {
+            currentOrgId = id;
+            saveOrgs();
+        }
+    };
+
+    window.deleteOrg = function(id) {
+        if (orgs.length <= 1) {
+            alert('Cannot delete the last organisation.');
+            return;
+        }
+        const org = orgs.find(o => o.id === id);
+        if (!org) return;
+        if (confirm(`Delete "${org.name}"?`)) {
+            orgs = orgs.filter(o => o.id !== id);
+            if (currentOrgId === id) currentOrgId = orgs[0].id;
+            saveOrgs();
+        }
+    };
+
+    // ============ PREVIEW ============
+    function renderPreview() {
+        const org = getCurrentOrg();
+        if (!org) {
+            previewEl.innerHTML = '<div style="text-align:center;padding:40px;color:#6b7d98;">No organisation selected.</div>';
+            return;
+        }
+
+        // Parse items
+        const lines = itemsInput.value.split('\n').filter(l => l.trim());
+        let items = [];
+        let total = 0;
+        lines.forEach(line => {
+            const parts = line.split(',').map(s => s.trim());
+            if (parts.length >= 2) {
+                const desc = parts[0];
+                const amt = parseFloat(parts[1].replace(/,/g, '')) || 0;
+                items.push({ desc, amt });
+                total += amt;
+            }
+        });
+        if (items.length === 0) {
+            items = [{ desc: 'No items added', amt: 0 }];
+        }
+
+        const desc = serviceDesc.value || 'Service';
+        const rNo = receiptNo.value || 'INV-001';
+        const rDate = receiptDate.value || new Date().toLocaleDateString();
+        const notes = extraNotes.value || '';
+
+        const pColor = org.primary || '#1e2f4e';
+        const aColor = org.accent || '#f5c842';
+        const bgLight = org.bgLight || '#eef2f7';
+        const themeClass = org.theme || 'theme-default';
+
+        let tableRows = items.map(it =>
+            `<tr><td>${it.desc}</td><td style="text-align:right;">₦${it.amt.toFixed(2)}</td></tr>`
+        ).join('');
+        const totalRow = `<tr class="total-row"><td>TOTAL</td><td style="text-align:right;">₦${total.toFixed(2)}</td></tr>`;
+        const words = total > 0 ? `${total.toFixed(2)} Naira Only` : 'Zero Naira';
+
+        const html = `
+            <div class="receipt-card ${themeClass}">
+                <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; border-bottom:3px double ${pColor}; padding-bottom:14px;">
+                    <div class="logo-badge">${org.logo || 'PJ'}</div>
+                    <div>
+                        <div class="org-name" style="font-size:20px; font-weight:700;">${org.name}</div>
+                        <div style="font-size:13px; color:#4a5a7a;">${org.tagline || ''}</div>
+                        <div style="font-size:13px; background:${bgLight}; padding:2px 14px; border-radius:30px; display:inline-block; margin-top:4px;">${org.address || ''}</div>
+                        <div style="font-size:13px; font-weight:500; color:${pColor}; margin-top:3px;">${org.contact || ''}</div>
+                    </div>
+                </div>
+                <div class="receipt-title" style="text-align:center; font-size:18px; font-weight:700; letter-spacing:1px; margin:12px 0 8px; padding:6px 0; border-radius:30px;">${org.receiptTitle || 'RECEIPT'}</div>
+                <div class="receipt-meta">
+                    <span><strong>Receipt No:</strong> ${rNo}</span>
+                    <span><strong>Date:</strong> ${rDate}</span>
+                    <span><strong>Service:</strong> ${desc}</span>
+                </div>
+                <table>
+                    <tr><th>Description</th><th style="text-align:right;">Amount (₦)</th></tr>
+                    ${tableRows}
+                    ${totalRow}
+                </table>
+                <div class="amount-words"><strong>Amount in Words:</strong> ${words}</div>
+                ${notes ? `<div style="background:${bgLight}; padding:8px 14px; border-radius:14px; margin:10px 0; font-size:13px; border:1px solid #dce2ed;"><strong>Breakdown:</strong> ${notes}</div>` : ''}
+                <div class="signature-area">
+                    <div class="sig-box"><div class="sig-line"></div><span>Received by</span><div style="font-size:12px;color:#4a5a7a;">Name: .....................</div></div>
+                    <div class="sig-box"><div class="sig-line"></div><span>Authorised Officer</span><div style="font-size:12px;color:#4a5a7a;">Stamp & Signature</div></div>
+                </div>
+                <div class="carbon-copy">
+                    <div>🔵 ORIGINAL – CUSTOMER</div>
+                    <div>🔴 DUPLICATE – ACCOUNT</div>
+                </div>
+                <div class="footer-note">⚡ Computer-generated. Valid without erasures. · ${org.footer || org.name}</div>
+            </div>
+        `;
+        previewEl.innerHTML = html;
+        orgBadge.textContent = org.name.substring(0, 16) + (org.name.length > 16 ? '…' : '');
+    }
+
+    // ============ ACTIONS ============
+    function addNewOrg() {
+        const name = prompt('Enter organisation name:', 'My Services Ltd');
+        if (!name || name.trim() === '') return;
+        const cleanName = name.trim();
+        const id = 'org_' + Date.now();
+        const gen = generateTheme(cleanName);
+        const logo = cleanName.substring(0, 2).toUpperCase() + '✚';
+        const newOrg = {
+            id,
+            name: cleanName,
+            logo: logo,
+            tagline: 'professional services',
+            address: 'Lagos, Nigeria',
+            contact: '📞 080-000-0000',
+            theme: gen.theme,
+            receiptTitle: 'SERVICE RECEIPT',
+            footer: cleanName,
+            primary: gen.primary,
+            accent: gen.accent,
+            bgLight: gen.bgLight
+        };
+        orgs.push(newOrg);
+        injectThemeStyles(newOrg);
+        currentOrgId = id;
+        saveOrgs();
+    }
+
+    function resetDefaults() {
+        if (confirm('Reset all data to default organisations and values?')) {
+            orgs = JSON.parse(JSON.stringify(DEFAULT_ORGS));
+            orgs.forEach(org => injectThemeStyles(org));
+            currentOrgId = orgs[0].id;
+            saveOrgs();
+            serviceDesc.value = 'A Day Camp – Sports';
+            receiptNo.value = 'INV-2026-027';
+            receiptDate.value = '27th June, 2026';
+            itemsInput.value = 'Facility, 35000\nLogistics, 85000\nFeeding, 150000\nPrinting Works, 30000';
+            extraNotes.value = 'Students: 22 | Leaders: 8 | Work Crew: 2 | Total: 30';
+            renderPreview();
+        }
+    }
+
+    function printReceipt() {
+        window.print();
+    }
+
+    // ============ EVENT LISTENERS ============
+    orgSelect.addEventListener('change', function() {
+        currentOrgId = this.value;
+        saveOrgs();
+    });
+
+    updateBtn.addEventListener('click', renderPreview);
+
+    resetBtn.addEventListener('click', resetDefaults);
+
+    addOrgBtn.addEventListener('click', addNewOrg);
+
+    printBtn.addEventListener('click', printReceipt);
+
+    // Auto-update on input change (debounced)
+    let timer;
+    [serviceDesc, receiptNo, receiptDate, itemsInput, extraNotes].forEach(el => {
+        el.addEventListener('input', function() {
+            clearTimeout(timer);
+            timer = setTimeout(renderPreview, 350);
+        });
+    });
+
+    // ============ INIT ============
+    loadOrgs();
+    renderPreview();
+
+    console.log('InvoicePro loaded successfully!');
+    console.log(`Organisations: ${orgs.length}, Current: ${currentOrgId}`);
+
+})();
+</script>
+</body>
+</html>
